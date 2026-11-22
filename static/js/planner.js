@@ -41,6 +41,7 @@
     floor: app.querySelector('#floor-level'),
     furniture: app.querySelector('#furniture-style'),
     finish: app.querySelector('#planner-finish'),
+    wallColor: app.querySelector('#planner-wall-color'),
     lighting: app.querySelector('#planner-lighting'),
     zoomIn: app.querySelector('#zoom-in'),
     zoomOut: app.querySelector('#zoom-out'),
@@ -84,6 +85,7 @@
     floorLevel: 'all',
     furnitureStyle: 'standard',
     finish: 'oak',
+    wallColor: '#d0b38b',
     lighting: 'daylight',
     cameraPreset: 'isometric',
   };
@@ -1135,7 +1137,7 @@
     const tileTexture = makeCanvasTexture('tile', finish);
     const fabricTexture = makeCanvasTexture('fabric', finish);
     return {
-      wall: new THREE.MeshStandardMaterial({ color: 0xf1f0eb, roughness: 0.88 }),
+      wall: new THREE.MeshStandardMaterial({ color: sceneState.wallColor, roughness: 0.88 }),
       floor: new THREE.MeshStandardMaterial({
         map: finish === 'oak' ? woodTexture : tileTexture,
         color: finish === 'slate' ? 0xb6c1c7 : 0xffffff,
@@ -2015,6 +2017,11 @@
   controls.finish.addEventListener('change', () => {
     sceneState.finish = controls.finish.value;
     if (is3d) buildModel();
+  });
+  controls.wallColor.addEventListener('change', () => {
+    sceneState.wallColor = controls.wallColor.value;
+    const wallMaterial = modelRoot && modelRoot.userData.wallMaterial;
+    if (wallMaterial) wallMaterial.color.set(sceneState.wallColor);
   });
   controls.lighting.addEventListener('change', () => {
     sceneState.lighting = controls.lighting.value;

@@ -4,7 +4,8 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from werkzeug.security import generate_password_hash
 
@@ -22,6 +23,7 @@ from app import (
     estimate_concrete_volume,
     PROJECT_STORE_PATH,
     USER_STORE_PATH,
+    _mongo_available,
     app,
     mongo,
 )
@@ -36,6 +38,35 @@ class MongoConnectionTests(unittest.TestCase):
             self.assertEqual(client.get('/login').status_code, 200)
 
         close_client.assert_not_called()
+
+    def test_unavailable_mongodb_ping_is_cached_briefly(self):
+        ping = Mock(side_effect=RuntimeError('offline'))
+        fake_mongo = SimpleNamespace(
+            cx=SimpleNamespace(admin=SimpleNamespace(command=ping))
+        )
+        with (
+            patch('app._mongo_availability_checked_at', None),
+            patch('app._mongo_availability_result', False),
+            patch('app.monotonic', side_effect=[100.0, 105.0]),
+            patch('app.mongo', fake_mongo),
+        ):
+            self.assertFalse(_mongo_available())
+            self.assertFalse(_mongo_available())
+
+        ping.assert_called_once_with('ping')
+
+    def test_three_js_is_loaded_only_on_3d_pages(self):
+        client = app.test_client()
+        home_response = client.get('/')
+        login_response = client.get('/login')
+        with client.session_transaction() as session:
+            session['user_id'] = 'planner-test-user'
+        planner_response = client.get('/planner')
+
+        three_script = b'cdnjs.cloudflare.com/ajax/libs/three.js'
+        self.assertNotIn(three_script, home_response.data)
+        self.assertNotIn(three_script, login_response.data)
+        self.assertIn(three_script, planner_response.data)
 
     def test_vercel_preserves_request_paths_for_root_flask_entrypoint(self):
         project_root = Path(__file__).resolve().parents[1]

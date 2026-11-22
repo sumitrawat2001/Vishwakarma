@@ -8,12 +8,14 @@ import os
 import random
 import re
 import smtplib
+import threading
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from functools import wraps
 from pathlib import Path
+from time import monotonic
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -1268,15 +1270,33 @@ def _mongo_uri_configured():
     return not any(marker in lowered for marker in ('replace_with_', 'your-', 'example', '******'))
 
 
+_MONGO_AVAILABILITY_CACHE_SECONDS = 10
+_mongo_availability_lock = threading.Lock()
+_mongo_availability_checked_at = None
+_mongo_availability_result = False
+
+
 def _mongo_available():
-    try:
-        if mongo is None or not hasattr(mongo, 'cx'):
-            return False
-        mongo.cx.admin.command('ping')
-        return True
-    except Exception as exc:
-        logger.warning('MongoDB ping failed (%s).', type(exc).__name__)
-        return False
+    global _mongo_availability_checked_at, _mongo_availability_result
+    now = monotonic()
+    with _mongo_availability_lock:
+        if (
+            _mongo_availability_checked_at is not None
+            and now - _mongo_availability_checked_at < _MONGO_AVAILABILITY_CACHE_SECONDS
+        ):
+            return _mongo_availability_result
+        try:
+            if mongo is None or not hasattr(mongo, 'cx'):
+                available = False
+            else:
+                mongo.cx.admin.command('ping')
+                available = True
+        except Exception as exc:
+            logger.warning('MongoDB ping failed (%s).', type(exc).__name__)
+            available = False
+        _mongo_availability_checked_at = now
+        _mongo_availability_result = available
+        return available
 
 
 class MongoUserStore:

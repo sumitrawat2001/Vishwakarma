@@ -49,7 +49,9 @@
     <div><strong>SMART HOUSE</strong><p>Preliminary planning, made clearer.</p></div>
     <p>Approximate estimates only. Professional review required.</p>
   </footer>
+  {% if request.endpoint in ('planner', 'structural_design') %}
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  {% endif %}
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('{{ url_for('pwa_service_worker') }}')); }</script>
 </body>
