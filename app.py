@@ -205,12 +205,18 @@ PROJECT_ESTIMATE_PHASES = [
     },
 ]
 
-USER_STORE_PATH = Path(__file__).resolve().parent / '.users.json'
-PROJECT_STORE_PATH = Path(__file__).resolve().parent / '.projects.json'
-RESOURCE_STORE_PATH = Path(__file__).resolve().parent / '.construction_resources.json'
-SUPPORT_KNOWLEDGE_PATH = Path(__file__).resolve().parent / '.support_knowledge.json'
-SUPPORT_CHAT_PATH = Path(__file__).resolve().parent / '.support_chat.json'
-SUPPORT_TICKETS_PATH = Path(__file__).resolve().parent / '.support_tickets.json'
+if os.getenv('VERCEL') == '1':
+    LOCAL_STORAGE_ROOT = Path('/tmp/vishwakarma')
+else:
+    LOCAL_STORAGE_ROOT = Path(__file__).resolve().parent
+LOCAL_STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
+
+USER_STORE_PATH = LOCAL_STORAGE_ROOT / '.users.json'
+PROJECT_STORE_PATH = LOCAL_STORAGE_ROOT / '.projects.json'
+RESOURCE_STORE_PATH = LOCAL_STORAGE_ROOT / '.construction_resources.json'
+SUPPORT_KNOWLEDGE_PATH = LOCAL_STORAGE_ROOT / '.support_knowledge.json'
+SUPPORT_CHAT_PATH = LOCAL_STORAGE_ROOT / '.support_chat.json'
+SUPPORT_TICKETS_PATH = LOCAL_STORAGE_ROOT / '.support_tickets.json'
 
 DEFAULT_SUPPORT_KNOWLEDGE = {
     'faqs': [
