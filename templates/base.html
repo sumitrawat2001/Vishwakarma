@@ -33,7 +33,9 @@
       <a href="{{ url_for('projects') }}">Projects</a>
       {% if session.get('user_role') == 'admin' %}<a href="{{ url_for('admin_dashboard') }}">Admin</a>{% endif %}
       {% if not config.DIRECT_DASHBOARD_MODE %}
+      {% if not config.DIRECT_DASHBOARD_MODE %}
       <a class="nav-cta" href="{{ url_for('logout') }}">Log out</a>
+      {% endif %}
       {% endif %}
       {% else %}
       <a href="{{ url_for('login') }}">Log in</a>

@@ -47,6 +47,19 @@ class MongoConnectionTests(unittest.TestCase):
         with client.session_transaction() as session:
             self.assertEqual(session['user_id'], 'local-direct-user')
 
+    def test_direct_mode_remains_active_in_vercel_environment(self):
+        client = app.test_client()
+        with patch.dict(os.environ, {'VERCEL': '1', 'DIRECT_DASHBOARD': '1'}), patch('app.DIRECT_DASHBOARD_MODE', True):
+            home_response = client.get('/', follow_redirects=False)
+            login_response = client.get('/login', follow_redirects=False)
+            dashboard_response = client.get('/dashboard', follow_redirects=False)
+
+        self.assertEqual(home_response.status_code, 302)
+        self.assertTrue(home_response.headers['Location'].endswith('/dashboard'))
+        self.assertEqual(login_response.status_code, 302)
+        self.assertTrue(login_response.headers['Location'].endswith('/dashboard'))
+        self.assertEqual(dashboard_response.status_code, 200)
+
     def test_requests_do_not_close_the_shared_mongo_client(self):
         client = app.test_client()
 
@@ -95,7 +108,7 @@ class MongoConnectionTests(unittest.TestCase):
 
     def test_vercel_auth_routes_report_missing_mongodb_configuration(self):
         client = app.test_client()
-        with patch.dict(os.environ, {'VERCEL': '1'}), patch('app._mongo_available', return_value=False), patch('app.SECRET_KEY_CONFIGURED', True):
+        with patch.dict(os.environ, {'VERCEL': '1'}), patch('app.DIRECT_DASHBOARD_MODE', False), patch('app._mongo_available', return_value=False), patch('app.SECRET_KEY_CONFIGURED', True):
             register_response = client.post('/register', data={
                 'name': 'Vercel User',
                 'email': 'vercel@example.com',
@@ -115,7 +128,7 @@ class MongoConnectionTests(unittest.TestCase):
 
     def test_vercel_auth_routes_explain_missing_session_secret(self):
         client = app.test_client()
-        with patch.dict(os.environ, {'VERCEL': '1'}), patch('app.SECRET_KEY_CONFIGURED', False):
+        with patch.dict(os.environ, {'VERCEL': '1'}), patch('app.DIRECT_DASHBOARD_MODE', False), patch('app.SECRET_KEY_CONFIGURED', False):
             login_page = client.get('/login')
             login_submit = client.post('/login', data={'email': 'user@example.com', 'password': 'password'})
 
