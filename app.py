@@ -70,6 +70,12 @@ app.config['SECRET_KEY'] = (
     or (None if os.getenv('VERCEL') == '1' else 'development-only-change-me')
 )
 app.config['MONGO_URI'] = (os.getenv('MONGO_URI') or 'mongodb://localhost:27017/smart_house_planner?serverSelectionTimeoutMS=2000').strip() or 'mongodb://localhost:27017/smart_house_planner?serverSelectionTimeoutMS=2000'
+DIRECT_DASHBOARD_MODE = (
+    os.getenv('VERCEL') != '1'
+    and os.getenv('DIRECT_DASHBOARD', '1').strip().lower() in {'1', 'true', 'yes', 'on'}
+)
+app.config['DIRECT_DASHBOARD_MODE'] = DIRECT_DASHBOARD_MODE
+LOCAL_DEMO_USER_ID = 'local-direct-user'
 
 
 class DatabaseUnavailableError(RuntimeError):
@@ -2759,10 +2765,20 @@ def require_vercel_session_secret():
             code=503,
             message='Authentication is temporarily unavailable. Configure MONGO_URI in Vercel Project Settings and ensure MongoDB is reachable.',
         ), 503
+    if DIRECT_DASHBOARD_MODE:
+        if 'user_id' not in session:
+            session['user_id'] = LOCAL_DEMO_USER_ID
+            session['user_name'] = 'Local Planner'
+            session['user_email'] = 'local@planner.local'
+            session['user_role'] = 'user'
+        if request.endpoint in auth_endpoints:
+            return redirect(url_for('dashboard'))
 
 
 @app.route('/')
 def home():
+    if DIRECT_DASHBOARD_MODE:
+        return redirect(url_for('dashboard'))
     return render_template('home.html')
 
 

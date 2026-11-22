@@ -30,10 +30,27 @@ from app import (
 
 
 class MongoConnectionTests(unittest.TestCase):
+    def test_local_mode_opens_dashboard_without_authentication(self):
+        client = app.test_client()
+
+        home_response = client.get('/', follow_redirects=False)
+        login_response = client.get('/login', follow_redirects=False)
+        register_response = client.get('/register', follow_redirects=False)
+
+        self.assertEqual(home_response.status_code, 302)
+        self.assertTrue(home_response.headers['Location'].endswith('/dashboard'))
+        self.assertEqual(login_response.status_code, 302)
+        self.assertTrue(login_response.headers['Location'].endswith('/dashboard'))
+        self.assertEqual(register_response.status_code, 302)
+        self.assertTrue(register_response.headers['Location'].endswith('/dashboard'))
+
+        with client.session_transaction() as session:
+            self.assertEqual(session['user_id'], 'local-direct-user')
+
     def test_requests_do_not_close_the_shared_mongo_client(self):
         client = app.test_client()
 
-        with patch.object(mongo.cx, 'close') as close_client:
+        with patch('app.DIRECT_DASHBOARD_MODE', False), patch.object(mongo.cx, 'close') as close_client:
             self.assertEqual(client.get('/login').status_code, 200)
             self.assertEqual(client.get('/login').status_code, 200)
 
