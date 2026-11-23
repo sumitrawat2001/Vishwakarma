@@ -1,4 +1,7 @@
 {
+  "env": {
+    "DIRECT_DASHBOARD": "1"
+  },
   "functions": {
     "app.py": {
       "includeFiles": "{templates/**,static/**}"
